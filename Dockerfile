@@ -4,9 +4,9 @@
 FROM node:20 as builder
 WORKDIR /app
 
-# Install deps
+# Install deps (including devDependencies needed for the build)
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN npm ci --include=dev
 
 # Copy source and build
 COPY . .
