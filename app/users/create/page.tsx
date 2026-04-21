@@ -2,6 +2,8 @@
 
 import { useState, FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import DashboardLayout from "@/components/DashboardLayout";
+import { authFetch } from "@/lib/authFetch";
 
 const API_BASE = "http://localhost:8000";
 
@@ -51,9 +53,8 @@ export default function CreateUserPage() {
     setLoading(true);
 
     try {
-      const res = await fetch(`${API_BASE}/api/users`, {
+      const res = await authFetch(`${API_BASE}/api/users`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),
       });
 
@@ -65,6 +66,7 @@ export default function CreateUserPage() {
 
       router.push("/users");
     } catch {
+      
       setError("Unable to reach the server. Please try again.");
     } finally {
       setLoading(false);
@@ -75,7 +77,8 @@ export default function CreateUserPage() {
     "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 placeholder-zinc-400 focus:border-zinc-500 focus:outline-none dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-100 dark:placeholder-zinc-500 dark:focus:border-zinc-400";
 
   return (
-    <main className="min-h-screen bg-zinc-50 dark:bg-zinc-900 px-6 py-10">
+    <DashboardLayout>
+    <main className="px-6 py-10">
       <div className="mx-auto max-w-lg">
         <div className="mb-6">
           <button
@@ -249,5 +252,6 @@ export default function CreateUserPage() {
         </form>
       </div>
     </main>
+    </DashboardLayout>
   );
 }

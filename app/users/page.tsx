@@ -2,6 +2,8 @@
 
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
+import DashboardLayout from "@/components/DashboardLayout";
+import { authFetch } from "@/lib/authFetch";
 
 const API_BASE = "http://localhost:8000";
 
@@ -24,7 +26,7 @@ export default function UsersPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`${API_BASE}/api/users`);
+      const res = await authFetch(`${API_BASE}/api/users`);
       if (!res.ok) throw new Error("Failed to fetch users.");
       const json = await res.json();
       setUsers(json.data);
@@ -43,7 +45,7 @@ export default function UsersPage() {
     if (!confirm("Are you sure you want to delete this user?")) return;
     setDeletingId(id);
     try {
-      const res = await fetch(`${API_BASE}/api/users/${id}`, {
+      const res = await authFetch(`${API_BASE}/api/users/${id}`, {
         method: "DELETE",
       });
       if (!res.ok) throw new Error("Failed to delete user.");
@@ -56,8 +58,9 @@ export default function UsersPage() {
   }
 
   return (
-    <main className="min-h-screen bg-zinc-50 dark:bg-zinc-900 px-6 py-10">
-      <div className="mx-auto max-w-5xl">
+    <DashboardLayout>
+      <div className="px-6 py-10">
+      <div className="w-full">
         <div className="mb-6 flex items-center justify-between">
           <h1 className="text-2xl font-semibold text-zinc-900 dark:text-zinc-50">
             Users
@@ -142,6 +145,7 @@ export default function UsersPage() {
           </div>
         )}
       </div>
-    </main>
+      </div>
+    </DashboardLayout>
   );
 }

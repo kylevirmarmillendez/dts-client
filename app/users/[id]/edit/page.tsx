@@ -2,6 +2,8 @@
 
 import { useState, useEffect, FormEvent } from "react";
 import { useRouter, useParams } from "next/navigation";
+import DashboardLayout from "@/components/DashboardLayout";
+import { authFetch } from "@/lib/authFetch";
 
 const API_BASE = "http://localhost:8000";
 
@@ -34,7 +36,7 @@ export default function EditUserPage() {
   useEffect(() => {
     async function fetchUser() {
       try {
-        const res = await fetch(`${API_BASE}/api/users/${id}`);
+        const res = await authFetch(`${API_BASE}/api/users/${id}`);
         if (!res.ok) throw new Error("User not found.");
         const json = await res.json();
         const data = json.data ?? json;
@@ -67,9 +69,8 @@ export default function EditUserPage() {
     setSaving(true);
 
     try {
-      const res = await fetch(`${API_BASE}/api/users/${id}`, {
+      const res = await authFetch(`${API_BASE}/api/users/${id}`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),
       });
 
@@ -92,24 +93,29 @@ export default function EditUserPage() {
 
   if (loading) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-zinc-50 dark:bg-zinc-900">
-        <p className="text-zinc-500 dark:text-zinc-400">Loading user…</p>
-      </main>
+      <DashboardLayout>
+        <div className="flex flex-1 items-center justify-center py-20">
+          <p className="text-zinc-500 dark:text-zinc-400">Loading user…</p>
+        </div>
+      </DashboardLayout>
     );
   }
 
   if (loadError) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-zinc-50 dark:bg-zinc-900">
-        <p role="alert" className="text-red-600 dark:text-red-400">
-          {loadError}
-        </p>
-      </main>
+      <DashboardLayout>
+        <div className="flex flex-1 items-center justify-center py-20">
+          <p role="alert" className="text-red-600 dark:text-red-400">
+            {loadError}
+          </p>
+        </div>
+      </DashboardLayout>
     );
   }
 
   return (
-    <main className="min-h-screen bg-zinc-50 dark:bg-zinc-900 px-6 py-10">
+    <DashboardLayout>
+    <main className="px-6 py-10">
       <div className="mx-auto max-w-lg">
         <div className="mb-6">
           <button
@@ -241,5 +247,6 @@ export default function EditUserPage() {
         </form>
       </div>
     </main>
+    </DashboardLayout>
   );
 }
