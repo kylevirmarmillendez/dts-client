@@ -5,7 +5,7 @@ import Link from "next/link";
 import DashboardLayout from "@/components/DashboardLayout";
 import { authFetch } from "@/lib/authFetch";
 
-const API_BASE = "http://localhost:8000";
+const API_BASE = "/backend";
 
 interface User {
   _id: string;
@@ -14,6 +14,9 @@ interface User {
   username: string;
   email: string;
   permission: string;
+  employee_id: string;
+  division: string;
+  section: string;
 }
 
 export default function UsersPage() {
@@ -92,7 +95,7 @@ export default function UsersPage() {
             <table className="min-w-full divide-y divide-zinc-200 dark:divide-zinc-700">
               <thead className="bg-zinc-100 dark:bg-zinc-800">
                 <tr>
-                  {["Name", "Username", "Email", "Permission", "Actions"].map(
+                  {["Name", "Employee ID", "Division", "Section", "Username", "Email", "Permission", "Actions"].map(
                     (h) => (
                       <th
                         key={h}
@@ -109,6 +112,15 @@ export default function UsersPage() {
                   <tr key={user._id} className="hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
                     <td className="px-4 py-3 text-sm text-zinc-900 dark:text-zinc-100">
                       {user.fname} {user.lname}
+                    </td>
+                    <td className="px-4 py-3 text-sm text-zinc-700 dark:text-zinc-300">
+                      {user.employee_id}
+                    </td>
+                    <td className="px-4 py-3 text-sm text-zinc-700 dark:text-zinc-300 max-w-[200px] truncate">
+                      {user.division}
+                    </td>
+                    <td className="px-4 py-3 text-sm text-zinc-700 dark:text-zinc-300">
+                      {user.section}
                     </td>
                     <td className="px-4 py-3 text-sm text-zinc-700 dark:text-zinc-300">
                       {user.username}
