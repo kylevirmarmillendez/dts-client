@@ -5,7 +5,22 @@ import { useRouter, useParams } from "next/navigation";
 import DashboardLayout from "@/components/DashboardLayout";
 import { authFetch } from "@/lib/authFetch";
 
-const API_BASE = "http://localhost:8000";
+const API_BASE = "/backend";
+
+const DIVISIONS = [
+  "Office of the Regional Director",
+  "Office of the Assistant Regional Director for Operation",
+  "Office of the Assistant Regional Director for Administration",
+  "Policy and Plans Division",
+  "Innovations Division",
+  "Financial Management Division",
+  "Administrative Division",
+  "Human Resources Management Development Division",
+  "Protective Services Division",
+  "Promotive Services Division",
+  "Pantawid Pamilyang Pilipino Program",
+  "Disaster Response and Management Division",
+] as const;
 
 type Permission = "admin" | "user" | "viewer";
 
@@ -15,6 +30,9 @@ interface FormState {
   username: string;
   email: string;
   permission: Permission;
+  employee_id: string;
+  division: string;
+  section: string;
 }
 
 export default function EditUserPage() {
@@ -27,6 +45,9 @@ export default function EditUserPage() {
     username: "",
     email: "",
     permission: "user",
+    employee_id: "",
+    division: "",
+    section: "",
   });
   const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -46,6 +67,9 @@ export default function EditUserPage() {
           username: data.username ?? "",
           email: data.email ?? "",
           permission: data.permission ?? "user",
+          employee_id: data.employee_id ?? "",
+          division: data.division ?? "",
+          section: data.section ?? "",
         });
       } catch {
         setLoadError("Unable to load user. Please go back and try again.");
@@ -229,6 +253,67 @@ export default function EditUserPage() {
               <option value="user">User</option>
               <option value="viewer">Viewer</option>
             </select>
+          </div>
+
+          <div>
+            <label
+              htmlFor="employee_id"
+              className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300"
+            >
+              Employee ID
+            </label>
+            <input
+              id="employee_id"
+              name="employee_id"
+              type="text"
+              value={form.employee_id}
+              onChange={handleChange}
+              required
+              autoComplete="off"
+              placeholder="Employee ID"
+              className={fieldClass}
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="division"
+              className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300"
+            >
+              Division
+            </label>
+            <select
+              id="division"
+              name="division"
+              value={form.division}
+              onChange={handleChange}
+              required
+              className={fieldClass}
+            >
+              <option value="" disabled>— Select division —</option>
+              {DIVISIONS.map((d) => (
+                <option key={d} value={d}>{d}</option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label
+              htmlFor="section"
+              className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300"
+            >
+              Section
+            </label>
+            <input
+              id="section"
+              name="section"
+              type="text"
+              value={form.section}
+              onChange={handleChange}
+              required
+              placeholder="Section"
+              className={fieldClass}
+            />
           </div>
 
           {error && (
