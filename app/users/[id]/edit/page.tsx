@@ -7,22 +7,13 @@ import { authFetch } from "@/lib/authFetch";
 
 const API_BASE = "/backend";
 
-const DIVISIONS = [
-  "Office of the Regional Director",
-  "Office of the Assistant Regional Director for Operation",
-  "Office of the Assistant Regional Director for Administration",
-  "Policy and Plans Division",
-  "Innovations Division",
-  "Financial Management Division",
-  "Administrative Division",
-  "Human Resources Management Development Division",
-  "Protective Services Division",
-  "Promotive Services Division",
-  "Pantawid Pamilyang Pilipino Program",
-  "Disaster Response and Management Division",
-] as const;
+type Permission = "admin" | "division_chief" | "admin_assistant" | "employee";
 
-type Permission = "admin" | "user" | "viewer";
+interface Division {
+  _id: string;
+  division_name: string;
+  division_code: string;
+}
 
 interface FormState {
   fname: string;
@@ -44,11 +35,12 @@ export default function EditUserPage() {
     lname: "",
     username: "",
     email: "",
-    permission: "user",
+    permission: "employee",
     employee_id: "",
     division: "",
     section: "",
   });
+  const [divisions, setDivisions] = useState<Division[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -61,14 +53,17 @@ export default function EditUserPage() {
         if (!res.ok) throw new Error("User not found.");
         const json = await res.json();
         const data = json.data ?? json;
+        const validPermissions = ["super_admin", "admin", "division_chief", "admin_assistant", "employee"];
+        const rawPermission = data.permission ?? "employee";
+        const permission = validPermissions.includes(rawPermission) ? rawPermission : "employee";
         setForm({
           fname: data.fname ?? "",
           lname: data.lname ?? "",
           username: data.username ?? "",
           email: data.email ?? "",
-          permission: data.permission ?? "user",
+          permission,
           employee_id: data.employee_id ?? "",
-          division: data.division ?? "",
+          division: (typeof data.division === "object" && data.division !== null ? data.division._id : data.division) ?? "",
           section: data.section ?? "",
         });
       } catch {
@@ -78,6 +73,10 @@ export default function EditUserPage() {
       }
     }
     fetchUser();
+    authFetch(`${API_BASE}/api/divisions`)
+      .then((r) => r.json())
+      .then((json) => setDivisions(json.data ?? []))
+      .catch(() => {});
   }, [id]);
 
   function handleChange(
@@ -93,9 +92,14 @@ export default function EditUserPage() {
     setSaving(true);
 
     try {
+      const payload = {
+        ...form,
+        division: form.division || null,
+        section: form.section || null,
+      };
       const res = await authFetch(`${API_BASE}/api/users/${id}`, {
         method: "PUT",
-        body: JSON.stringify(form),
+        body: JSON.stringify(payload),
       });
 
       if (!res.ok) {
@@ -163,7 +167,7 @@ export default function EditUserPage() {
                 htmlFor="fname"
                 className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300"
               >
-                First Name
+                First Name <span className="text-red-500">*</span>
               </label>
               <input
                 id="fname"
@@ -181,7 +185,7 @@ export default function EditUserPage() {
                 htmlFor="lname"
                 className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300"
               >
-                Last Name
+                Last Name <span className="text-red-500">*</span>
               </label>
               <input
                 id="lname"
@@ -201,7 +205,7 @@ export default function EditUserPage() {
               htmlFor="username"
               className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300"
             >
-              Username
+              Username <span className="text-red-500">*</span>
             </label>
             <input
               id="username"
@@ -221,7 +225,7 @@ export default function EditUserPage() {
               htmlFor="email"
               className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300"
             >
-              Email
+              Email <span className="text-red-500">*</span>
             </label>
             <input
               id="email"
@@ -237,30 +241,10 @@ export default function EditUserPage() {
 
           <div>
             <label
-              htmlFor="permission"
-              className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300"
-            >
-              Permission
-            </label>
-            <select
-              id="permission"
-              name="permission"
-              value={form.permission}
-              onChange={handleChange}
-              className={fieldClass}
-            >
-              <option value="admin">Admin</option>
-              <option value="user">User</option>
-              <option value="viewer">Viewer</option>
-            </select>
-          </div>
-
-          <div>
-            <label
               htmlFor="employee_id"
               className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300"
             >
-              Employee ID
+              Employee ID <span className="text-red-500">*</span>
             </label>
             <input
               id="employee_id"
@@ -277,6 +261,30 @@ export default function EditUserPage() {
 
           <div>
             <label
+              htmlFor="permission"
+              className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300"
+            >
+              Permission <span className="text-red-500">*</span>
+            </label>
+            <select
+              id="permission"
+              name="permission"
+              value={form.permission}
+              onChange={handleChange}
+              required
+              className={fieldClass}
+            >
+              <option value="admin">Admin</option>
+              <option value="division_chief">Division Chief</option>
+              <option value="admin_assistant">Admin Assistant</option>
+              <option value="employee">Employee</option>
+            </select>
+          </div>
+
+          {!["admin", "division_chief"].includes(form.permission) && (
+            <>
+          <div>
+            <label
               htmlFor="division"
               className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300"
             >
@@ -287,12 +295,11 @@ export default function EditUserPage() {
               name="division"
               value={form.division}
               onChange={handleChange}
-              required
               className={fieldClass}
             >
-              <option value="" disabled>— Select division —</option>
-              {DIVISIONS.map((d) => (
-                <option key={d} value={d}>{d}</option>
+              <option value="">— Select division —</option>
+              {divisions.map((d) => (
+                <option key={d._id} value={d._id}>{d.division_name}</option>
               ))}
             </select>
           </div>
@@ -310,11 +317,12 @@ export default function EditUserPage() {
               type="text"
               value={form.section}
               onChange={handleChange}
-              required
               placeholder="Section"
               className={fieldClass}
             />
           </div>
+            </>
+          )}
 
           {error && (
             <p role="alert" className="text-sm text-red-600 dark:text-red-400">

@@ -15,7 +15,7 @@ interface User {
   email: string;
   permission: string;
   employee_id: string;
-  division: string;
+  division: { _id: string; division_name: string } | null;
   section: string;
 }
 
@@ -117,7 +117,7 @@ export default function UsersPage() {
                       {user.employee_id}
                     </td>
                     <td className="px-4 py-3 text-sm text-zinc-700 dark:text-zinc-300 max-w-[200px] truncate">
-                      {user.division}
+                      {user.division?.division_name ?? "—"}
                     </td>
                     <td className="px-4 py-3 text-sm text-zinc-700 dark:text-zinc-300">
                       {user.section}

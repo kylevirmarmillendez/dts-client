@@ -1,28 +1,19 @@
 "use client";
 
-import { useState, FormEvent } from "react";
+import { useState, useEffect, FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import DashboardLayout from "@/components/DashboardLayout";
 import { authFetch } from "@/lib/authFetch";
 
 const API_BASE = "/backend";
 
-const DIVISIONS = [
-  "Office of the Regional Director",
-  "Office of the Assistant Regional Director for Operation",
-  "Office of the Assistant Regional Director for Administration",
-  "Policy and Plans Division",
-  "Innovations Division",
-  "Financial Management Division",
-  "Administrative Division",
-  "Human Resources Management Development Division",
-  "Protective Services Division",
-  "Promotive Services Division",
-  "Pantawid Pamilyang Pilipino Program",
-  "Disaster Response and Management Division",
-] as const;
+type Permission = "admin" | "division_chief" | "admin_assistant" | "employee";
 
-type Permission = "admin" | "user" | "viewer";
+interface Division {
+  _id: string;
+  division_name: string;
+  division_code: string;
+}
 
 interface FormState {
   fname: string;
@@ -42,7 +33,7 @@ const defaultForm: FormState = {
   username: "",
   email: "",
   password: "",
-  permission: "user",
+  permission: "employee",
   employee_id: "",
   division: "",
   section: "",
@@ -51,9 +42,17 @@ const defaultForm: FormState = {
 export default function CreateUserPage() {
   const router = useRouter();
   const [form, setForm] = useState<FormState>(defaultForm);
+  const [divisions, setDivisions] = useState<Division[]>([]);
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    authFetch(`${API_BASE}/api/divisions`)
+      .then((r) => r.json())
+      .then((json) => setDivisions(json.data ?? []))
+      .catch(() => {});
+  }, []);
 
   function handleChange(
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
@@ -74,9 +73,14 @@ export default function CreateUserPage() {
     setLoading(true);
 
     try {
+      const payload = {
+        ...form,
+        division: form.division || null,
+        section: form.section || null,
+      };
       const res = await authFetch(`${API_BASE}/api/users`, {
         method: "POST",
-        body: JSON.stringify(form),
+        body: JSON.stringify(payload),
       });
 
       if (!res.ok) {
@@ -124,7 +128,7 @@ export default function CreateUserPage() {
                 htmlFor="fname"
                 className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300"
               >
-                First Name
+                First Name <span className="text-red-500">*</span>
               </label>
               <input
                 id="fname"
@@ -143,7 +147,7 @@ export default function CreateUserPage() {
                 htmlFor="lname"
                 className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300"
               >
-                Last Name
+                Last Name <span className="text-red-500">*</span>
               </label>
               <input
                 id="lname"
@@ -163,7 +167,7 @@ export default function CreateUserPage() {
               htmlFor="username"
               className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300"
             >
-              Username
+              Username <span className="text-red-500">*</span>
             </label>
             <input
               id="username"
@@ -183,7 +187,7 @@ export default function CreateUserPage() {
               htmlFor="email"
               className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300"
             >
-              Email
+              Email <span className="text-red-500">*</span>
             </label>
             <input
               id="email"
@@ -202,7 +206,7 @@ export default function CreateUserPage() {
               htmlFor="password"
               className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300"
             >
-              Password
+              Password <span className="text-red-500">*</span>
             </label>
             <input
               id="password"
@@ -222,7 +226,7 @@ export default function CreateUserPage() {
               htmlFor="confirmPassword"
               className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300"
             >
-              Confirm Password
+              Confirm Password <span className="text-red-500">*</span>
             </label>
             <input
               id="confirmPassword"
@@ -239,30 +243,10 @@ export default function CreateUserPage() {
 
           <div>
             <label
-              htmlFor="permission"
-              className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300"
-            >
-              Permission
-            </label>
-            <select
-              id="permission"
-              name="permission"
-              value={form.permission}
-              onChange={handleChange}
-              className={fieldClass}
-            >
-              <option value="admin">Admin</option>
-              <option value="user">User</option>
-              <option value="viewer">Viewer</option>
-            </select>
-          </div>
-
-          <div>
-            <label
               htmlFor="employee_id"
               className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300"
             >
-              Employee ID
+              Employee ID <span className="text-red-500">*</span>
             </label>
             <input
               id="employee_id"
@@ -279,6 +263,30 @@ export default function CreateUserPage() {
 
           <div>
             <label
+              htmlFor="permission"
+              className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300"
+            >
+              Permission <span className="text-red-500">*</span>
+            </label>
+            <select
+              id="permission"
+              name="permission"
+              value={form.permission}
+              onChange={handleChange}
+              required
+              className={fieldClass}
+            >
+              <option value="admin">Admin</option>
+              <option value="division_chief">Division Chief</option>
+              <option value="admin_assistant">Admin Assistant</option>
+              <option value="employee">Employee</option>
+            </select>
+          </div>
+
+          {!["admin", "division_chief"].includes(form.permission) && (
+            <>
+          <div>
+            <label
               htmlFor="division"
               className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300"
             >
@@ -289,12 +297,11 @@ export default function CreateUserPage() {
               name="division"
               value={form.division}
               onChange={handleChange}
-              required
               className={fieldClass}
             >
-              <option value="" disabled>— Select division —</option>
-              {DIVISIONS.map((d) => (
-                <option key={d} value={d}>{d}</option>
+              <option value="">— Select division —</option>
+              {divisions.map((d) => (
+                <option key={d._id} value={d._id}>{d.division_name}</option>
               ))}
             </select>
           </div>
@@ -312,11 +319,12 @@ export default function CreateUserPage() {
               type="text"
               value={form.section}
               onChange={handleChange}
-              required
               placeholder="Section"
               className={fieldClass}
             />
           </div>
+            </>
+          )}
 
           {error && (
             <p role="alert" className="text-sm text-red-600 dark:text-red-400">
